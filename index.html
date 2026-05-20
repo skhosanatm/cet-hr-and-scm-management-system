@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR & SCM Offline System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="panel login-panel" id="login-panel">
+      <h1>Offline HR & SCM System</h1>
+      <div class="login-box">
+        <h2>Sign in</h2>
+        <form id="login-form" class="form-grid">
+          <label>Username (use email address)</label>
+          <input id="login-user" type="email" placeholder="user@example.com" autocomplete="username" />
+          <label>Password</label>
+          <div class="field-with-icon">
+            <input id="login-pass" type="password" placeholder="Password" autocomplete="current-password" />
+            <button type="button" id="toggle-password" class="icon-btn" aria-label="Show password">👁</button>
+          </div>
+          <label>Login as</label>
+          <select id="login-area">
+            <option value="HR">HR</option>
+            <option value="SCM">SCM</option>
+            <option value="Manager">Manager</option>
+          </select>
+          <button type="submit" id="login-submit">Login</button>
+        </form>
+        <div class="login-help">
+          <p><strong>Sample login details</strong></p>
+          <p>Manager: <code>manager1</code> / <code>Manager123</code></p>
+          <p>HR Staff: <code>hrstaff</code> / <code>HR123</code></p>
+          <p>SCM Staff: <code>scmstaff</code> / <code>SCM123</code></p>
+        </div>
+        <div id="login-error" class="error"></div>
+      </div>
+    </div>
+
+    <div class="panel main-panel hidden" id="main-panel">
+      <header>
+        <div class="header-brand">
+          <img src="CET Refined Logo.png" alt="CET Logo" />
+          <div>
+            <h1>HR & SCM Dashboard</h1>
+            <p>Logged in as <span id="user-role"></span> (<span id="user-name"></span>)</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="notif-btn" class="icon-btn" title="Notifications">🔔 <span id="notif-count" class="badge">0</span></button>
+          <button id="reset-password-btn">Reset Password</button>
+          <button id="logout-btn">Logout</button>
+        </div>
+      </header>
+
+      <nav>
+        <button class="tab-btn active" data-tab="hr-tab">HR</button>
+        <button class="tab-btn" data-tab="scm-tab">Supply Chain</button>
+        <button class="tab-btn" data-tab="internal-tab">Internal Admin</button>
+      </nav>
+
+      <section class="tab active" id="hr-tab">
+        <div class="section-header">
+          <h2>HR Management</h2>
+          <p>Leave, tasks and PERSAL-compliant records in one offline system.</p>
+        </div>
+
+        <div class="card staff-only">
+          <p>Staff users access Leave Request, Task Manager and HR Records from the Internal Admin tab.</p>
+        </div>
+
+        <div class="card exit-management-shortcut">
+          <button class="hr-register-btn" data-hr-tab="exit-management-tab">Exit Management</button>
+        </div>
+
+        <div class="card hr-register-card manager-only">
+          <div class="hr-register-nav">
+            <button class="hr-register-btn active" data-hr-tab="conditions-tab">Conditions Of Service</button>
+            <button class="hr-register-btn" data-hr-tab="exit-management-tab">Exit Management</button>
+          </div>
+          <div class="hr-register-panel" id="conditions-tab">
+            <div class="table-actions">
+              <button type="button" id="refresh-conditions">Refresh</button>
+              <button type="button" id="export-conditions">Export Report</button>
+            </div>
+            <div class="table-form card">
+              <h4>Add Conditions Of Service Record</h4>
+              <div class="form-columns">
+                <div class="form-column">
+                  <div class="field-group">
+                    <label>Full Names</label>
+                    <input type="text" id="condition-fullname" />
+                  </div>
+                  <div class="field-group">
+                    <label>Init.</label>
+                    <input type="text" id="condition-init" />
+                  </div>
+                  <div class="field-group">
+                    <label>ID Number</label>
+                    <input type="text" id="condition-id" />
+                  </div>
+                  <div class="field-group">
+                    <label>Department</label>
+                    <select id="condition-department">
+                      <option>Human Resources</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label>Salary Scale</label>
+                    <input type="text" id="condition-scale" />
+                  </div>              
+                  <div class="field-group">
+                    <label>Date Resolved</label>
+                    <input type="date" id="condition-resolved" />
+                  </div>
+                </div>
+                <div class="form-column">
+                  <div class="field-group">
+                    <label>Last Name</label>
+                    <input type="text" id="condition-lastname" />
+                  </div>
+                  <div class="field-group">
+                    <label>PERSAL No.</label>
+                    <input type="text" id="condition-persal" />
+                  </div>
+                  <div class="field-group">
+                    <label>Query Type</label>
+                    <select id="condition-query">
+                      <option>Salary Query</option>
+                      <option>Notch Adjustment</option>
+                      <option>Leave Days Query</option>
+                      <option>Service History</option>
+                      <option>Housing Allowance</option>
+                      <option>Medical Aid</option>
+                      <option>Pension Contribution</option>
+                      <option>Overtime Claim</option>
+                      <option>Transfer Request</option>
+                      <option>Promotion</option>
+                      <option>Disciplinary</option>
+                      <option>Performance Review</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label>Date Lodged</label>
+                    <input type="date" id="condition-lodged" />
+                  </div>
+                  <div class="field-group">
+                    <label>Status</label>
+                    <select id="condition-status" disabled>
+                      <option selected>Active</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label>Notch</label>
+                    <input type="number" id="condition-notch" min="0" />
+                  </div>
+                  <div class="field-group">
+                    <label>Years in Service</label>
+                    <input type="number" id="condition-serviceyrs" min="0" />
+                  </div>
+                </div>
+              </div>
+              <div class="form-grid remarks-grid">
+                <div class="field-group full-width">
+                  <label>Remarks</label>
+                  <textarea id="condition-remarks"></textarea>
+                </div>
+                <div class="field-group full-width">
+                  <button type="button" id="condition-submit">Add Record</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="hr-register-table">
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Full Names</th>
+                    <th>Last Name</th>
+                    <th>Init.</th>
+                    <th>PERSAL No.</th>
+                    <th>ID Number</th>
+                    <th>Query Type</th>
+                    <th>Date Lodged</th>
+                    <th>Status</th>
+                    <th>Update Status</th>
+                    <th>Status History</th>
+                    <th>Salary Scale</th>
+                    <th>Notch</th>
+                    <th>Leave Bal.</th>
+                    <th>Service Yrs</th>
+                    <th>Department</th>
+                    <th>Date Resolved</th>
+                    <th>Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="conditions-table-body"></tbody>
+              </table>
+            </div>
+            <div class="table-scroll" style="margin-top:24px;">
+              <h4>Archived Cases</h4>
+              <table class="hr-register-table">
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Full Names</th>
+                    <th>Last Name</th>
+                    <th>Init.</th>
+                    <th>PERSAL No.</th>
+                    <th>ID Number</th>
+                    <th>Query Type</th>
+                    <th>Date Lodged</th>
+                    <th>Status</th>
+                    <th>Update Status</th>
+                    <th>Status History</th>
+                    <th>Salary Scale</th>
+                    <th>Notch</th>
+                    <th>Leave Bal.</th>
+                    <th>Service Yrs</th>
+                    <th>Department</th>
+                    <th>Date Resolved</th>
+                    <th>Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="conditions-archive-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+          
+        </div>
+
+        <div class="card hr-register-card">
+          <!-- EXIT MANAGEMENT TAB -->
+          <div class="hr-register-panel hidden" id="exit-management-tab">
+            <div class="table-actions">
+              <button type="button" id="refresh-exit-mgmt">Refresh</button>
+              <button type="button" id="export-exit-mgmt">Export Report</button>
+              <button type="button" class="switch-hr-register" data-target="conditions-tab">Switch to Conditions</button>
+            </div>
+
+            <!-- MANAGER ASSIGNMENT FORM -->
+            <div class="card exit-form-card manager-only">
+              <h4>Assign Exit Case to Staff Member</h4>
+              <div class="form-grid">
+                <label>Lecturer's Name</label>
+                <input type="text" id="exit-lecturer-name" required />
+
+                <label>Lecturer's Surname</label>
+                <input type="text" id="exit-lecturer-surname" />
+                
+                <label>PERSAL No.</label>
+                <input type="text" id="exit-persal-no" required />
+
+                <label>ID Number</label>
+                <input type="text" id="exit-id-number" required />
+                
+                <label>Exit Type</label>
+                <select id="exit-type" required>
+                  <option value="">-- Select --</option>
+                  <option value="Retirement">Retirement</option>
+                  <option value="Early Retirement">Early Retirement</option>
+                  <option value="Resignation">Resignation</option>
+                  <option value="Deceased">Deceased</option>
+                  <option value="Contract Expired">Contract Expired</option>
+                  <option value="Dismissal">Misconduct</option>
+                  <option value="Ill-Health">Ill-Health</option>
+                </select>
+
+                <label>Date Application Received</label>
+                <input type="date" id="exit-date-application-received" required />
+                
+                <label>Termination Date</label>
+                <input type="date" id="exit-termination-date" required />
+
+                <label>Date Term on PERSAL</label>
+                <input type="date" id="exit-date-term-persal" required />
+                                              
+                <label>Assigned To (Staff Member)</label>
+                <select id="exit-assigned-to" required>
+                  <option value="">-- Select Staff --</option>
+                </select>
+
+                <label>Date Allocated (by ASD)</label>
+                <input type="date" id="exit-date-allocated" required />
+
+                <button type="button" id="exit-assign-btn">Assign Case</button>
+              </div>
+            </div>
+
+            <!-- TABLE 1: APPLICATION DETAILS -->
+            <h4 style="margin-top: 30px;">Table 1: Application Details</h4>
+            <div class="table-scroll">
+              <table class="exit-table table-1">
+                <thead>
+                  <tr>
+                      <th>LECTURER'S NAME</th>
+                      <th>SURNAME</th>
+                      <th>PERSAL NO.</th>
+                      <th>ID NUMBER</th>
+                      <th>EXIT TYPE</th>
+                      <th>DATE APPLICATION RECEIVED</th>
+                      <th>TERMINATION DATE</th>
+                      <th>DATE TERM ON PERSAL</th>
+                      <th>ASSIGNED TO (STAFF MEMBER)</th>
+                      <th>DATE ALLOCATED (BY ASD)</th>
+                      <th>WORKING DAYS</th>
+                      <th>DATE SIGNED (BY ASD)</th>
+                      <th>DATE OUT (TO THE PRINCIPAL)</th>
+                      <th>TIME LAPSED (IN DAYS)</th>
+                      <th>Attachments</th>
+                      <th>Edit</th>
+                      <th>Upload Docs</th>
+                    </tr>
+                </thead>
+                <tbody id="exit-table-1-body"></tbody>
+              </table>
+            </div>
+
+            <!-- TABLE 2: PROCESSING DETAILS -->
+            <h4 style="margin-top: 30px;">Table 2: Processing Details</h4>
+            <div class="table-scroll">
+              <table class="exit-table table-2">
+                <thead>
+                  <tr>
+                    <th>LECTURE'S NAME</th>
+                    <th>DATE SIGNED (BY PRINCIPAL)</th>
+                    <th>DATE OUT (TO THE STAFF MEMBER)</th>
+                    <th>TIME LAPSED (IN DAYS)</th>
+                    <th>DATE SUBMITTED (TO HEAD OFFICE)</th>
+                    <th>DATE RECEIVED (BACK FROM HEAD OFFICE)</th>
+                    <th>TIME LAPSED</th>
+                    <th>DATE DCC RECEIVED (FROM HEAD OFFICE)</th>
+                    <th>DATE APPROVED (ON PERSON CASE MANAGEMENT/PCM)</th>
+                    <th>PCM STATUS (APPROVED/REJECTED)</th>
+                    <th>REMARKS</th>
+                    <th>DATE PAID</th>
+                    <th>ACTION</th>
+                    <th>WORKING DAYS</th>
+                    <th>TOTAL AGING (IN WEEKS)</th>
+                  </tr>
+                </thead>
+                <tbody id="exit-table-2-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-scroll" style="margin-top:24px;">
+              <h4>Archived Exit Cases</h4>
+              <table class="exit-table">
+                <thead>
+                  <tr>
+                    <th>LECTURER'S NAME</th>
+                    <th>SURNAME</th>
+                    <th>PERSAL NO.</th>
+                    <th>ID NUMBER</th>
+                    <th>EXIT TYPE</th>
+                    <th>ASSIGNED TO</th>
+                    <th>DATE ALLOCATED</th>
+                    <th>CASE STATUS</th>
+                    <th>DATE SIGNED (BY ASD)</th>
+                    <th>DATE OUT (TO THE PRINCIPAL)</th>
+                    <th>TIME LAPSED</th>
+                  </tr>
+                </thead>
+                <tbody id="exit-archive-table-body"></tbody>
+              </table>
+            </div>
+
+            <!-- UPLOAD MODAL PLACEHOLDER -->
+            <div id="upload-docs-modal" class="hidden">
+              <h4>Upload Documents for <span id="upload-modal-name"></span></h4>
+              <div class="upload-section">
+                <label>Application Form</label>
+                <input type="file" class="exit-doc-upload" data-doc-type="Application Form" />
+              </div>
+              <div class="upload-section">
+                <label>ID Copy (Multiple allowed)</label>
+                <input type="file" class="exit-doc-upload" data-doc-type="ID Copy" multiple />
+              </div>
+              <div class="upload-section">
+                <label>Bank Statement</label>
+                <input type="file" class="exit-doc-upload" data-doc-type="Bank Statement" />
+              </div>
+              <div class="upload-section">
+                <label>Proof Address</label>
+                <input type="file" class="exit-doc-upload" data-doc-type="Proof Address" />
+              </div>
+              <div class="upload-section">
+                <label>Death Certificate</label>
+                <input type="file" class="exit-doc-upload" data-doc-type="Death Certificate" />
+              </div>
+              <div class="upload-section">
+                <label>Medical Incapacity Report (Multiple allowed)</label>
+                <input type="file" class="exit-doc-upload" data-doc-type="Medical Incapacity Report" multiple />
+              </div>
+              <div class="upload-section">
+                <label>Other</label>
+                <input type="file" class="exit-doc-upload" data-doc-type="Other" />
+              </div>
+              <div id="exit-doc-list" class="exit-doc-list"></div>
+              <button type="button" id="exit-upload-save">Save Uploads</button>
+              <button type="button" id="exit-upload-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+          <!-- Leave Request & HR Records moved to Internal Admin -->
+          </div>
+        </div>
+      </div>
+
+      </section>
+
+      <section class="tab hidden" id="scm-tab">
+        <div class="section-header">
+          <h2>Supply Chain Management</h2>
+          <p>Supplier registers, document uploads, RFQ tracking, quotations and award history.</p>
+        </div>
+
+        <div class="card scm-register-card">
+          <div class="scm-register-nav">
+            <button class="scm-register-btn active" data-scm-tab="suppliers-tab">Service Providers</button>
+          </div>
+          <div class="scm-register-panel" id="suppliers-tab">
+            <div class="table-actions">
+              <button type="button" id="refresh-suppliers">Refresh</button>
+              <button type="button" id="export-suppliers">Export Report</button>
+            </div>
+            <div class="table-form card">
+              <h4>Add Service Provider Record</h4>
+              <div class="form-columns">
+                <div class="form-column">
+                  <div class="field-group">
+                    <label>Company Name</label>
+                    <input type="text" id="supplier-name" />
+                  </div>
+                  <div class="field-group">
+                    <label>Company Reg. No.</label>
+                    <input type="text" id="supplier-reg" />
+                  </div>
+                  <div class="field-group">
+                    <label>Director Name</label>
+                    <input type="text" id="supplier-director" />
+                  </div>
+                  <div class="field-group">
+                    <label>Director ID</label>
+                    <input type="text" id="supplier-director-id" />
+                  </div>
+                  <div class="field-group">
+                    <label>Email</label>
+                    <input type="email" id="supplier-email" />
+                  </div>
+                  <div class="field-group">
+                    <label>Phone</label>
+                    <input type="tel" id="supplier-phone" />
+                  </div>
+                  <div class="field-group">
+                    <label>VAT No.</label>
+                    <input type="text" id="supplier-vat" />
+                  </div>
+                </div>
+                <div class="form-column">
+                  <div class="field-group">
+                    <label>SARS Tax No.</label>
+                    <input type="text" id="supplier-sars" />
+                  </div>
+                  <div class="field-group">
+                    <label>SARS Expiry</label>
+                    <input type="date" id="supplier-sars-expiry" />
+                  </div>
+                  <div class="field-group">
+                    <label>Company Registration Certificate</label>
+                    <input type="file" id="supplier-company-certificate" accept="application/pdf,image/*" />
+                  </div>
+                  <div class="field-group">
+                    <label>Director ID Copy</label>
+                    <input type="file" id="supplier-director-id-copy" accept="application/pdf,image/*" />
+                  </div>
+                  <div class="field-group">
+                    <label>CSD Report</label>
+                    <input type="file" id="supplier-csd-report" accept="application/pdf,image/*" />
+                  </div>
+                  <div class="field-group">
+                    <label>SARS Tax Certificate / Pin</label>
+                    <input type="file" id="supplier-sars-certificate" accept="application/pdf,image/*" />
+                  </div>
+                  <div class="field-group">
+                    <label>Other</label>
+                    <input type="file" id="supplier-other-document" accept="application/pdf,image/*" />
+                  </div>
+                  <div class="field-group">
+                    <label>Status</label>
+                    <select id="supplier-status">
+                      <option>Active</option>
+                      <option>Inactive</option>
+                      <option>Pending Approval</option>
+                      <option>Suspended</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label>Registration Date</label>
+                    <input type="date" id="supplier-reg-date" />
+                  </div>
+                </div>
+              </div>
+              <div class="form-grid remarks-grid">
+                <div class="field-group full-width">
+                  <label>Remarks</label>
+                  <textarea id="supplier-remarks"></textarea>
+                </div>
+                <div class="field-group full-width">
+                  <button type="button" id="supplier-submit">Add Provider</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="hr-register-table">
+                <thead>
+                  <tr>
+                    <th>Select</th>
+                    <th>No.</th>
+                    <th>Company Name</th>
+                    <th>Reg. No.</th>
+                    <th>Director Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>VAT No.</th>
+                    <th>SARS Tax No.</th>
+                    <th>SARS Expiry</th>
+                    <th>Registration Date</th>
+                    <th>Status</th>
+                    <th>RFQs Sent</th>
+                    <th>Responses</th>
+                    <th>Awards</th>
+                    <th>Actions</th>
+                    <th>Attachments</th>
+                    <th>Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="suppliers-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-row">
+          <div class="card">
+            <h3>RFQ Notification</h3>
+            <div class="form-grid">
+              <label>Sender Email</label>
+              <input type="email" id="manager-email" placeholder="manager@example.com" readonly />
+
+              <label>Send To</label>
+              <textarea id="rfq-send-to" readonly placeholder="Provider emails will populate automatically"></textarea>
+
+              <label>Message</label>
+              <textarea id="notification-message" placeholder="Enter RFQ summary or instructions"></textarea>
+
+              <label>Attach RFQ File</label>
+              <input type="file" id="rfq-file" accept="application/pdf,.doc,.docx" />
+
+              <label></label>
+              <button type="button" id="send-rfq">Send RFQ to active providers</button>
+            </div>
+            <div id="rfq-selection-summary" class="rfq-summary">Selected active providers: 0</div>
+            <div id="email-preview" class="email-preview hidden"></div>
+            <div id="ui-notification" class="notification hidden"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="tab hidden" id="internal-tab">
+        <div class="section-header">
+          <h2>Internal Administration</h2>
+          <p>System functions for internal team management and configuration.</p>
+        </div>
+
+        <div id="staff-hr-functions" class="staff-only">
+          <div class="card-row">
+            <div class="card">
+              <h3>Leave Request</h3>
+              <form id="leave-form" class="form-grid">
+                <label>Employee Name</label><input type="text" id="leave-employee" required />
+                <label>Employee ID</label><input type="text" id="leave-id" required />
+                <label>Email</label><input type="email" id="leave-email" required />
+                <label>Contact Number</label><input type="tel" id="leave-contact" required />
+                <label>Department</label><input type="text" id="leave-dept" required />
+                <label>Leave Type</label>
+                <select id="leave-type">
+                  <option>Annual Leave</option>
+                  <option>Sick Leave</option>
+                  <option>Maternity/Paternity</option>
+                  <option>Study Leave</option>
+                  <option>Special Leave</option>
+                </select>
+                <label>PERSAL Number</label><input type="text" id="leave-persal" />
+                <label>Start Date</label><input type="date" id="leave-from" required />
+                <label>End Date</label><input type="date" id="leave-to" required />
+                <label>Reason</label><textarea id="leave-reason"></textarea>
+                <label>Attachments</label><input type="file" id="leave-attachments" multiple />
+                <label></label>
+                <button type="button" id="leave-submit">Save Leave Request</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>HR Records</h3>
+              <div id="leave-records"></div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card-row">
+          <div class="card manager-only">
+            <h3>Staff Account Management</h3>
+            <form id="internal-account-form" class="form-grid">
+              <label>Staff Full Name</label><input type="text" id="internal-account-name" required />
+              <label>Username (email)</label><input type="email" id="internal-account-username" required />
+              <label>Password</label><input type="text" id="internal-account-password" required />
+              <label>Default Login Area</label>
+              <select id="internal-account-area">
+                <option value="HR">HR</option>
+                <option value="SCM">SCM</option>
+                <option value="Manager">Manager</option>
+              </select>
+              <label></label>
+              <button type="button" id="internal-account-submit">Create Staff Account</button>
+            </form>
+            <div class="history-block">
+              <h4>Registered Staff</h4>
+              <div id="internal-account-list"></div>
+            </div>
+          </div>
+          
+        </div>
+        
+        <div class="card">
+          <h3>SCM Task Manager</h3>
+          <form id="scm-task-form" class="form-grid">
+            <label>Task Title</label><input type="text" id="scm-task-title" required />
+            <label>Assigned To</label>
+            <select id="scm-task-assignee" required>
+              <option value="">Select SCM staff member</option>
+            </select>
+            <label>Task Notes</label><textarea id="scm-task-notes"></textarea>
+            <label>Due Date</label><input type="date" id="scm-task-due" />
+            <label>Category</label>
+            <select id="scm-task-category">
+              <option>RFQ Follow Up</option>
+              <option>Quotation Review</option>
+              <option>Purchase Order</option>
+              <option>Received Invoice</option>
+              <option>Contract Review</option>
+            </select>
+            <label></label>
+            <button type="button" id="scm-task-submit">Create SCM Task</button>
+          </form>
+          <div class="history-block">
+            <h4>SCM Task List</h4>
+            <div id="scm-task-list"></div>
+          </div>
+        </div>
+
+        <div class="card manager-only">
+          <h3>Audit Trail</h3>
+          <div id="audit-log" class="audit-log"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,851 @@
+// ============================================================================
+// STATE MANAGEMENT
+// ============================================================================
+
+const State = {
+  // Core user session
+  currentUser: null,
+  currentUserArea: null,
+  users: [
+    { username: 'manager1', password: 'Manager123', role: 'Manager', name: 'Manager' },
+    { username: 'hrstaff', password: 'HR123', role: 'Staff', name: 'HR Staff' },
+    { username: 'scmstaff', password: 'SCM123', role: 'Staff', name: 'SCM Staff' }
+  ],
+  leaveRequests: [],
+  tasks: [],
+  hrConditions: [
+    { no: 1, fullName: 'Thabo Nkosi', lastName: 'Nkosi', init: 'T.N.', persal: 'PER001', idNumber: '8501015001081', queryType: 'Salary Query', dateLodged: '2025-01-15', status: 'Resolved', statusHistory: ['Pending'], salaryScale: 'SL8', notch: 3, leaveBal: 12, serviceYrs: 5, department: 'Human Resources', dateResolved: '2025-01-20', remarks: 'Resolved via HR circulars' },
+    { no: 2, fullName: 'Nomsa Dlamini', lastName: 'Dlamini', init: 'N.D.', persal: 'PER002', idNumber: '9003026002082', queryType: 'Leave Days Query', dateLodged: '2025-02-01', status: 'Pending', statusHistory: [], salaryScale: 'SL6', notch: 1, leaveBal: 8, serviceYrs: 3, department: 'Human Resources', dateResolved: '', remarks: 'Awaiting payroll confirmation' }
+  ],
+  hrPensions: [
+    { no: 1, fullName: 'Lindiwe Mokoena', lastName: 'Mokoena', init: 'L.M.', persal: 'PER010', idNumber: '7005061001081', caseType: 'Normal Retirement', exitDate: '2024-12-31', pensionFund: 'GEPF', memberNo: 'GEP123456', serviceYrs: 30, pensionAmount: 'R850,000', status: 'Completed', remarks: 'Full pension paid — GEPF ref GEP2024-001' },
+    { no: 2, fullName: 'Jacob Pretorius', lastName: 'Pretorius', init: 'J.P.', persal: 'PER011', idNumber: '6210272002082', caseType: 'Resignation', exitDate: '2025-01-15', pensionFund: 'GEPF', memberNo: 'GEP234567', serviceYrs: 18, pensionAmount: 'R320,000', status: 'Submitted to GEPF', remarks: 'Awaiting GEPF payment schedule' }
+  ],
+  suppliers: [],
+  supplierHistory: []
+};
+
+const dom = {
+  loginPanel: document.getElementById('login-panel'),
+  mainPanel: document.getElementById('main-panel'),
+  userRole: document.getElementById('user-role'),
+  userName: document.getElementById('user-name'),
+  loginUser: document.getElementById('login-user'),
+  loginPass: document.getElementById('login-pass'),
+  loginArea: document.getElementById('login-area'),
+  togglePassword: document.getElementById('toggle-password'),
+  loginForm: document.getElementById('login-form'),
+  loginSubmit: document.getElementById('login-submit'),
+  loginError: document.getElementById('login-error'),
+  logoutBtn: document.getElementById('logout-btn'),
+  tabButtons: document.querySelectorAll('.tab-btn'),
+  tabs: document.querySelectorAll('.tab'),
+  leaveForm: document.getElementById('leave-form'),
+  taskForm: document.getElementById('task-form'),
+  scmTaskForm: document.getElementById('scm-task-form'),
+  internalAccountForm: document.getElementById('internal-account-form'),
+  internalAccountName: document.getElementById('internal-account-name'),
+  internalAccountUsername: document.getElementById('internal-account-username'),
+  internalAccountPassword: document.getElementById('internal-account-password'),
+  internalAccountArea: document.getElementById('internal-account-area'),
+  internalAccountSubmit: document.getElementById('internal-account-submit'),
+  internalAccountList: document.getElementById('internal-account-list'),
+  staffProfileStatus: document.getElementById('staff-profile-status'),
+  staffEmail: document.getElementById('staff-email'),
+  staffDepartment: document.getElementById('staff-department'),
+  staffProfileUpdate: document.getElementById('staff-profile-update'),
+  hrRecordCount: document.getElementById('hr-record-count'),
+  scmRecordCount: document.getElementById('scm-record-count'),
+  exportAllData: document.getElementById('export-all-data'),
+  clearData: document.getElementById('clear-data'),
+  leaveRecords: document.getElementById('leave-records'),
+  taskList: document.getElementById('task-list'),
+  scmTaskList: document.getElementById('scm-task-list'),
+  supplierForm: document.getElementById('supplier-form'),
+  supplierList: document.getElementById('supplier-list'),
+  notifySupplier: document.getElementById('notify-supplier'),
+  managerEmail: document.getElementById('manager-email'),
+  sendRfqBtn: document.getElementById('send-rfq'),
+  emailPreview: document.getElementById('email-preview'),
+  notification: document.getElementById('ui-notification'),
+  modal: document.getElementById('modal'),
+  modalBody: document.getElementById('modal-body'),
+  modalClose: document.getElementById('modal-close')
+};
+
+function loadState() {
+  const stored = localStorage.getItem('hrscm-state');
+  if (stored) {
+    const parsed = JSON.parse(stored);
+    Object.assign(appState, parsed);
+  }
+}
+
+function saveState() {
+  localStorage.setItem('hrscm-state', JSON.stringify(appState));
+  renderInternalCounts();
+}
+
+function switchTab(tabId) {
+  dom.tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+  dom.tabs.forEach(tab => tab.classList.toggle('hidden', tab.id !== tabId));
+}
+
+dom.tabButtons.forEach(button => {
+  button.addEventListener('click', () => switchTab(button.dataset.tab));
+});
+
+dom.loginForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const username = dom.loginUser.value.trim();
+  const password = dom.loginPass.value;
+  const selectedArea = dom.loginArea.value;
+
+  if (!username || !password) {
+    dom.loginError.textContent = 'Enter both username and password.';
+    return;
+  }
+
+  const user = appState.users.find(u => u.username === username && u.password === password);
+  if (!user) {
+    dom.loginError.textContent = 'Invalid username or password.';
+    return;
+  }
+
+  dom.loginError.textContent = '';
+  appState.currentUser = user;
+  appState.currentUserArea = selectedArea;
+  renderMain();
+  dom.loginPanel.classList.add('hidden');
+  dom.mainPanel.classList.remove('hidden');
+});
+
+dom.togglePassword.addEventListener('click', () => {
+  const isHidden = dom.loginPass.type === 'password';
+  dom.loginPass.type = isHidden ? 'text' : 'password';
+  dom.togglePassword.textContent = isHidden ? '🙈' : '👁';
+});
+
+dom.logoutBtn.addEventListener('click', () => {
+  appState.currentUser = null;
+  appState.currentUserArea = null;
+  document.body.className = '';
+  dom.mainPanel.classList.add('hidden');
+  dom.loginPanel.classList.remove('hidden');
+  dom.loginUser.value = '';
+  dom.loginPass.value = '';
+});
+
+function renderMain() {
+  dom.userRole.textContent = appState.currentUser.role;
+  dom.userName.textContent = appState.currentUser.name;
+  document.body.className = appState.currentUser.role.toLowerCase();
+  updateTabsForCurrentUser();
+  const initialTab = appState.currentUser.role === 'Staff'
+    ? 'internal-tab'
+    : 'hr-tab';
+  switchTab(initialTab);
+  renderLeaveRecords();
+  renderTasks();
+  renderHRRegisters();
+  renderSuppliers();
+  updateNotifySupplierOptions();
+  renderInternalCounts();
+  renderInternalProfile();
+  renderAccountList();
+  hideEmailPreview();
+}
+
+function renderHRRegisters() {
+  const conditionsBody = document.getElementById('conditions-table-body');
+  const pensionBody = document.getElementById('pension-table-body');
+  const statusOptions = ['Pending', 'In Progress', 'Resolved', 'Escalated', 'Completed', 'Closed'];
+  if (conditionsBody) {
+    conditionsBody.innerHTML = appState.hrConditions.map((item, index) => {
+      const managerOverride = appState.currentUser?.role === 'Manager';
+      const disabled = item.status === 'Completed' && !managerOverride;
+      const tooltip = disabled ? 'Completed records can only be reopened by a manager.' : '';
+      return `
+      <tr>
+        <td>${item.no}</td>
+        <td>${item.fullName}</td>
+        <td>${item.lastName}</td>
+        <td>${item.init}</td>
+        <td>${item.persal}</td>
+        <td>${item.idNumber}</td>
+        <td>${item.queryType}</td>
+        <td>${item.dateLodged}</td>
+        <td>${item.status}</td>
+        <td>
+          <select data-condition-status data-index="${index}" ${disabled ? 'disabled' : ''} title="${tooltip}">
+            ${statusOptions.map(status => `<option value="${status}" ${status === item.status ? 'selected' : ''}>${status}</option>`).join('')}
+          </select>
+        </td>
+        <td>${item.statusHistory && item.statusHistory.length ? item.statusHistory.join(' → ') : '-'}</td>
+        <td>${item.salaryScale}</td>
+        <td>${item.notch}</td>
+        <td>${item.leaveBal}</td>
+        <td>${item.serviceYrs}</td>
+        <td>${item.department}</td>
+        <td>${item.dateResolved || '-'}</td>
+        <td>${item.remarks}</td>
+      </tr>
+    `;
+    }).join('');
+  }
+  if (pensionBody) {
+    pensionBody.innerHTML = appState.hrPensions.map(item => `
+      <tr>
+        <td>${item.no}</td>
+        <td>${item.fullName}</td>
+        <td>${item.lastName}</td>
+        <td>${item.init}</td>
+        <td>${item.persal}</td>
+        <td>${item.idNumber}</td>
+        <td>${item.caseType}</td>
+        <td>${item.exitDate}</td>
+        <td>${item.pensionFund}</td>
+        <td>${item.memberNo}</td>
+        <td>${item.serviceYrs}</td>
+        <td>${item.pensionAmount}</td>
+        <td>
+          <select data-pension-status data-index="${index}">
+            ${statusOptions.map(status => `<option value="${status}" ${status === item.status ? 'selected' : ''}>${status}</option>`).join('')}
+          </select>
+        </td>
+        <td>${item.remarks}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+function updateTabsForCurrentUser() {
+  if (!appState.currentUser) return;
+
+  if (appState.currentUser.role === 'Staff') {
+    dom.tabButtons.forEach(btn => {
+      if (btn.dataset.tab === 'hr-tab') {
+        btn.style.display = appState.currentUserArea === 'HR' ? 'flex' : 'none';
+      }
+      if (btn.dataset.tab === 'scm-tab') {
+        btn.style.display = appState.currentUserArea === 'SCM' ? 'flex' : 'none';
+      }
+      if (btn.dataset.tab === 'internal-tab') {
+        btn.style.display = 'flex';
+      }
+    });
+    return;
+  }
+
+  if (appState.currentUser.role === 'Manager') {
+    dom.tabButtons.forEach(btn => btn.style.display = 'flex');
+    return;
+  }
+
+  dom.tabButtons.forEach(btn => btn.style.display = 'flex');
+}
+
+function renderInternalCounts() {
+  if (dom.hrRecordCount) dom.hrRecordCount.value = appState.leaveRequests.length;
+  if (dom.scmRecordCount) dom.scmRecordCount.value = appState.tasks.length + appState.suppliers.length;
+}
+
+function renderInternalProfile() {
+  if (!appState.currentUser) return;
+  if (appState.currentUser.role === 'Staff') {
+    if (dom.staffProfileStatus) dom.staffProfileStatus.value = 'Active';
+    if (dom.staffEmail) dom.staffEmail.value = `${appState.currentUser.username}@example.com`;
+    if (dom.staffDepartment) dom.staffDepartment.value = appState.currentUserArea || 'HR';
+  }
+}
+
+function renderAccountList() {
+  const staffAccounts = appState.users.filter(u => u.role === 'Staff');
+  if (dom.internalAccountList) {
+    dom.internalAccountList.innerHTML = staffAccounts.length
+      ? staffAccounts.map(account => `
+        <div class="record-card">
+          <strong>${account.name}</strong>
+          <p>Username: ${account.username}</p>
+          <p>Area: ${account.area || 'HR'}</p>
+        </div>
+      `).join('')
+      : '<p>No staff accounts available.</p>';
+  }
+}
+
+function renderLeaveRecords() {
+  dom.leaveRecords.innerHTML = appState.leaveRequests.length
+    ? appState.leaveRequests.map((req, index) => {
+      const statusClass = req.status === 'Approved' ? 'approved' : req.status === 'Declined' ? 'rejected' : 'pending';
+      const managerControls = appState.currentUser?.role === 'Manager' && req.status === 'Pending'
+        ? `
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" data-action="approve-leave" data-index="${index}">Approve</button>
+            <button type="button" data-action="decline-leave" data-index="${index}">Decline</button>
+          </div>
+        `
+        : '';
+      return `
+      <div class="record-card">
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
+          <strong>${req.employeeName} — ${req.leaveType}</strong>
+          <span class="status-pill ${statusClass}">${req.status}</span>
+        </div>
+        <p>ID: ${req.employeeId} | PERSAL: ${req.persalNumber || 'N/A'}</p>
+        <p>${req.email} | ${req.contactNumber}</p>
+        <p>${req.department} | ${req.startDate} → ${req.endDate}</p>
+        <p>${req.reason || 'No reason provided'}</p>
+        <p>Requested: ${req.createdAt}</p>
+        ${req.attachments && req.attachments.length ? `<p>Attachments: ${req.attachments.map(file => file.name).join(', ')}</p>` : ''}
+        ${req.managerComment ? `<p><strong>Manager note:</strong> ${req.managerComment}</p>` : ''}
+        ${managerControls}
+      </div>
+    `;
+    }).join('')
+    : '<p>No leave requests recorded yet.</p>';
+}
+
+dom.leaveRecords.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const index = Number(button.dataset.index);
+  const action = button.dataset.action;
+  const request = appState.leaveRequests[index];
+  if (!request) return;
+  const comment = prompt(action === 'decline-leave'
+    ? 'Reason for declining the leave request:'
+    : 'Approval conditions or comments:'
+  );
+  if (comment === null) return;
+  request.status = action === 'approve-leave' ? 'Approved' : 'Declined';
+  request.managerComment = comment.trim() || (action === 'approve-leave' ? 'Approved' : 'Declined');
+  saveState();
+  renderLeaveRecords();
+});
+
+function renderTasks() {
+  const taskHtml = appState.tasks.length
+    ? appState.tasks.map((task, index) => {
+      const statusClass = task.status === 'Approved' ? 'approved' : task.status === 'Rejected' ? 'rejected' : 'pending';
+      const actions = [];
+      if (appState.currentUser?.role === 'Staff' && task.status === 'Pending' && task.assignedTo.toLowerCase() === appState.currentUser.name.toLowerCase()) {
+        actions.push(`<button data-action="mark-done" data-index="${index}">Mark Done</button>`);
+      }
+      if (appState.currentUser?.role === 'Manager' && task.status === 'Completed') {
+        actions.push(`<button data-action="approve-task" data-index="${index}">Approve</button>`);
+        actions.push(`<button data-action="reject-task" data-index="${index}">Reject</button>`);
+      }
+      return `
+      <div class="task-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <strong>${task.title}</strong>
+          <span class="status-pill ${statusClass}">${task.status}</span>
+        </div>
+        <p>Assigned to: ${task.assignedTo} | Category: ${task.category}</p>
+        <p>Due date: ${task.dueDate || 'Not set'}</p>
+        <p>Manager notes: ${task.managerNotes || 'No notes'}</p>
+        <p>History:</p>
+        <div>
+          ${task.history.map(entry => `<div style="margin-bottom:8px;"><strong>${entry.sender}</strong> (${entry.time})<br/>${entry.message}</div>`).join('')}
+        </div>
+        ${actions.join(' ')}
+      </div>
+    `}).join('')
+    : '<p>No tasks created yet.</p>';
+  dom.taskList.innerHTML = taskHtml;
+  dom.scmTaskList.innerHTML = taskHtml;
+}
+
+document.getElementById('task-list').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const action = button.dataset.action;
+  const index = Number(button.dataset.index);
+  if (action === 'mark-done') {
+    addTaskComment(index, 'Staff', 'Task marked complete. Please review.');
+    appState.tasks[index].status = 'Completed';
+    saveState();
+    renderTasks();
+  }
+  if (action === 'approve-task') {
+    appState.tasks[index].status = 'Approved';
+    addTaskComment(index, 'Manager', 'Approved. Close the loop.');
+    saveState();
+    renderTasks();
+  }
+  if (action === 'reject-task') {
+    appState.tasks[index].status = 'Rejected';
+    addTaskComment(index, 'Manager', 'Rejected. Please revise and re-submit.');
+    saveState();
+    renderTasks();
+  }
+});
+
+function addTaskComment(index, sender, message) {
+  const task = appState.tasks[index];
+  task.history.push({ sender, message, time: new Date().toLocaleString() });
+}
+
+function renderSuppliers() {
+  dom.supplierList.innerHTML = appState.suppliers.length
+    ? appState.suppliers.map((supplier, index) => {
+      const usageCount = supplier.awardCount || 0;
+      const usageClass = usageCount <= 5 ? 'usage-green' : usageCount <= 8 ? 'usage-amber' : 'usage-red';
+      return `
+      <div class="supplier-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <strong>${supplier.companyName}</strong>
+            <div class="usage-pill ${usageClass}">Usage ${usageCount}</div>
+          </div>
+          <button data-action="view-supplier" data-index="${index}">View details</button>
+        </div>
+        <p>Reg No: ${supplier.regNo} | Email: ${supplier.email} | Phone: ${supplier.phone}</p>
+        <p>Category: ${supplier.category || 'N/A'} | Delivery: ${supplier.deliveryTerms || 'N/A'}</p>
+        <p>RFQ: ${supplier.rfqCount} | Quotations: ${supplier.quoteCount} | Awards: ${supplier.awardCount}</p>
+      </div>
+    `;
+    }).join('')
+    : '<p>No suppliers registered yet.</p>';
+}
+
+dom.supplierList.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.action === 'view-supplier') {
+    const index = Number(button.dataset.index);
+    openSupplierModal(index);
+  }
+});
+
+function openSupplierModal(index) {
+  const supplier = appState.suppliers[index];
+  const history = appState.supplierHistory.filter(item => item.supplierReg === supplier.regNo);
+  dom.modalBody.innerHTML = `
+    <h2>${supplier.companyName}</h2>
+    <p><strong>Director:</strong> ${supplier.directorName} (${supplier.directorId})</p>
+    <p><strong>Contact:</strong> ${supplier.email} | ${supplier.phone}</p>
+    <p><strong>VAT:</strong> ${supplier.vatNumber || 'N/A'} | <strong>SARS Tax:</strong> ${supplier.sarsNumber || 'N/A'} (${supplier.sarsExpiry || 'No expiry'})</p>
+    <p><strong>Category:</strong> ${supplier.category || 'N/A'} | <strong>Payment:</strong> ${supplier.paymentTerms || 'N/A'} | <strong>Delivery:</strong> ${supplier.deliveryTerms || 'N/A'}</p>
+    <p><strong>RFQ closing date:</strong> ${supplier.rfqClosingDate || 'Not set'}</p>
+    <p><strong>RFQ count:</strong> ${supplier.rfqCount} | <strong>Quotations:</strong> ${supplier.quoteCount} | <strong>Awards:</strong> ${supplier.awardCount}</p>
+    <p><strong>Award types:</strong> ${supplier.awardTypes || 'N/A'}</p>
+    <h3>RFQs</h3>
+    <div>${supplier.rfqs && supplier.rfqs.length ? supplier.rfqs.map(rfq => `<div class="record-card"><strong>RFQ</strong><p>${rfq.notes || 'No details provided'}</p><p>Closing: ${rfq.closingDate || 'Not set'}</p>${rfq.attachment ? `<p><button data-action="open-history-attachment" data-reg="${supplier.regNo}" data-file="${rfq.attachmentIndex}">View RFQ attachment</button></p>` : ''}</div>`).join('') : '<p>No RFQs sent.</p>'}</div>
+    <h3>Quotations</h3>
+    <div>${supplier.quotations && supplier.quotations.length ? supplier.quotations.map(q => `<div class="record-card"><strong>Quotation</strong><p>${q.notes || 'No notes'}</p>${q.attachment ? `<p><button data-action="open-history-attachment" data-reg="${supplier.regNo}" data-file="${q.attachmentIndex}">View Quotation</button></p>` : ''}</div>`).join('') : '<p>No quotations received.</p>'}</div>
+    <h3>Purchase Orders</h3>
+    <div>${supplier.orders && supplier.orders.length ? supplier.orders.map(o => `<div class="record-card"><strong>Purchase Order</strong><p>${o.notes || 'No notes'}</p>${o.attachment ? `<p><button data-action="open-history-attachment" data-reg="${supplier.regNo}" data-file="${o.attachmentIndex}">View Order</button></p>` : ''}</div>`).join('') : '<p>No orders issued yet.</p>'}</div>
+    <h3>Attachments</h3>
+    <div>${supplier.attachments.length ? supplier.attachments.map((file, fileIndex) => `
+      <div><button data-action="open-attachment" data-reg="${supplier.regNo}" data-file="${fileIndex}">${file.name}</button></div>
+    `).join('') : '<p>No attachments uploaded.</p>'}</div>
+    <h3>Additional SCM Actions</h3>
+    <div class="form-grid">
+      <label>Supplier Response Notes</label><textarea id="modal-response-note"></textarea>
+      <label>Attach Supplier Email / Response</label><input type="file" id="modal-response-file" />
+      <button type="button" data-action="save-response" data-index="${index}">Save Supplier Response</button>
+      <label>Quotation Notes</label><textarea id="modal-quotation-note"></textarea>
+      <label>Attach Quotation</label><input type="file" id="modal-quotation-file" />
+      <button type="button" data-action="save-quotation" data-index="${index}">Save Quotation</button>
+      <label>Order Notes</label><textarea id="modal-order-note"></textarea>
+      <label>Attach Purchase Order</label><input type="file" id="modal-order-file" />
+      <button type="button" data-action="save-order" data-index="${index}">Save Purchase Order</button>
+    </div>
+    <h3>History</h3>
+    <div>${history.length ? history.map(event => `
+      <div class="record-card"><strong>${event.type}</strong><p>${event.date}</p><p>${event.notes || ''}</p>${event.attachment ? `<p><button data-action="open-history-attachment" data-reg="${supplier.regNo}" data-file="${event.attachmentIndex}">View ${event.type} attachment</button></p>` : ''}</div>
+    `).join('') : '<p>No service provider history recorded.</p>'}</div>
+  `;
+  dom.modal.classList.remove('hidden');
+}
+
+dom.modalClose.addEventListener('click', () => {
+  dom.modal.classList.add('hidden');
+});
+
+dom.modal.addEventListener('click', event => {
+  if (event.target === dom.modal) {
+    dom.modal.classList.add('hidden');
+  }
+});
+
+dom.modalBody.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const regNo = button.dataset.reg;
+  const fileIndex = Number(button.dataset.file);
+  if (button.dataset.action === 'open-attachment') {
+    const supplier = appState.suppliers.find(s => s.regNo === regNo);
+    const file = supplier.attachments[fileIndex];
+    if (file) window.open(file.dataUrl, '_blank');
+  }
+  if (button.dataset.action === 'open-history-attachment') {
+    const historyItems = appState.supplierHistory.filter(item => item.supplierReg === regNo && item.files && item.files.length);
+    const item = historyItems[fileIndex];
+    if (item && item.files && item.files[0]) window.open(item.files[0].dataUrl, '_blank');
+  }
+  if (button.dataset.action === 'save-response' || button.dataset.action === 'save-quotation' || button.dataset.action === 'save-order') {
+    const supplier = appState.suppliers[Number(button.dataset.index)];
+    if (!supplier) return;
+    const type = button.dataset.action === 'save-response' ? 'Supplier Response' : button.dataset.action === 'save-quotation' ? 'Quotation' : 'Purchase Order';
+    const noteField = document.getElementById(`modal-${button.dataset.action === 'save-response' ? 'response' : button.dataset.action === 'save-quotation' ? 'quotation' : 'order'}-note`);
+    const fileField = document.getElementById(`modal-${button.dataset.action === 'save-response' ? 'response' : button.dataset.action === 'save-quotation' ? 'quotation' : 'order'}-file`);
+    const notes = noteField ? noteField.value.trim() : '';
+    readAttachments(fileField).then(files => {
+      const historyEntry = {
+        supplierReg: supplier.regNo,
+        type,
+        date: new Date().toLocaleString(),
+        notes: notes || `${type} recorded.`,
+        attachment: files.length > 0,
+        files
+      };
+      appState.supplierHistory.push(historyEntry);
+      if (type === 'Quotation') {
+        supplier.quoteCount = (supplier.quoteCount || 0) + 1;
+        supplier.quotations = supplier.quotations || [];
+        supplier.quotations.push({ notes, attachment: files.length > 0, attachmentIndex: appState.supplierHistory.length - 1 });
+      }
+      if (type === 'Purchase Order') {
+        supplier.orders = supplier.orders || [];
+        supplier.orders.push({ notes, attachment: files.length > 0, attachmentIndex: appState.supplierHistory.length - 1 });
+      }
+      if (type === 'Supplier Response') {
+        supplier.rfqs = supplier.rfqs || [];
+        supplier.rfqs.push({ notes, attachment: files.length > 0, attachmentIndex: appState.supplierHistory.length - 1 });
+      }
+      saveState();
+      renderSuppliers();
+      showNotification(`${type} record saved.`);
+      if (noteField) noteField.value = '';
+      if (fileField) fileField.value = '';
+    });
+  }
+});
+
+function updateNotifySupplierOptions() {
+  dom.notifySupplier.innerHTML = appState.suppliers.length
+    ? appState.suppliers.map(s => `<option value="${s.regNo}">${s.companyName}</option>`).join('')
+    : '<option value="">No suppliers available</option>';
+}
+
+function hideEmailPreview() {
+  dom.emailPreview.classList.add('hidden');
+  dom.emailPreview.textContent = '';
+}
+
+function showNotification(message, type = 'success') {
+  if (!dom.notification) return;
+  dom.notification.textContent = message;
+  dom.notification.classList.remove('hidden', 'error', 'info', 'success');
+  dom.notification.classList.add('visible', type);
+  setTimeout(() => {
+    dom.notification.classList.remove('visible');
+    dom.notification.classList.add('hidden');
+  }, 3500);
+}
+
+dom.sendRfqBtn.addEventListener('click', () => {
+  const senderEmail = dom.managerEmail.value.trim();
+  const supplierReg = dom.notifySupplier.value;
+  const messageText = document.getElementById('notification-message').value.trim();
+  const supplier = appState.suppliers.find(s => s.regNo === supplierReg);
+  if (!senderEmail || !supplier) {
+    alert('Provide a sender email and select a supplier.');
+    return;
+  }
+  const subject = `RFQ Request: ${supplier.companyName}`;
+  const body = `Dear ${supplier.companyName},\n\n${messageText || 'Please find attached the RFQ and closing details.'}\n\nRFQ closing date: ${supplier.rfqClosingDate || 'Not specified'}\nCompany Reg: ${supplier.regNo}\nDirector: ${supplier.directorName}\nEmail: ${supplier.email}\nPhone: ${supplier.phone}\nRFQ count: ${supplier.rfqCount}\nQuotation responses: ${supplier.quoteCount}\n\nRegards,\n${senderEmail}`;
+  dom.emailPreview.textContent = `Subject: ${subject}\n\n${body}\n\n(This is an offline notification simulation. Copy into your email client if needed.)`;
+  dom.emailPreview.classList.remove('hidden');
+  showNotification('RFQ notification prepared and preview displayed.');
+  appState.supplierHistory.push({
+    supplierReg: supplier.regNo,
+    type: 'RFQ Sent',
+    date: new Date().toLocaleString(),
+    notes: `RFQ notification prepared for ${supplier.companyName}.`,
+    attachment: false,
+    files: []
+  });
+  saveState();
+  if (confirm('Open your email client to send notification?')) {
+    const mailto = `mailto:${encodeURIComponent(supplier.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailto;
+  }
+});
+
+function readAttachments(fileInput) {
+  const files = Array.from(fileInput.files);
+  return Promise.all(files.map(file => new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, size: file.size, type: file.type, dataUrl: reader.result });
+    reader.readAsDataURL(file);
+  })));
+}
+
+dom.leaveForm.querySelector('#leave-submit').addEventListener('click', async () => {
+  const attachments = await readAttachments(document.getElementById('leave-attachments'));
+  const record = {
+    employeeName: document.getElementById('leave-employee').value.trim(),
+    employeeId: document.getElementById('leave-id').value.trim(),
+    email: document.getElementById('leave-email').value.trim(),
+    contactNumber: document.getElementById('leave-contact').value.trim(),
+    department: document.getElementById('leave-dept').value.trim(),
+    leaveType: document.getElementById('leave-type').value,
+    persalNumber: document.getElementById('leave-persal').value.trim(),
+    startDate: document.getElementById('leave-from').value,
+    endDate: document.getElementById('leave-to').value,
+    reason: document.getElementById('leave-reason').value.trim(),
+    attachments,
+    status: 'Pending',
+    managerComment: '',
+    createdAt: new Date().toLocaleString()
+  };
+  appState.leaveRequests.push(record);
+  saveState();
+  renderLeaveRecords();
+  document.getElementById('leave-form').reset();
+});
+
+
+dom.taskForm.querySelector('#task-submit').addEventListener('click', () => {
+  const task = {
+    title: document.getElementById('task-title').value.trim(),
+    assignedTo: document.getElementById('task-assignee').value.trim(),
+    managerNotes: document.getElementById('task-manager-notes').value.trim(),
+    dueDate: document.getElementById('task-due').value,
+    category: document.getElementById('task-category').value,
+    status: 'Pending',
+    history: [{ sender: 'Manager', message: 'Task created.', time: new Date().toLocaleString() }]
+  };
+  appState.tasks.push(task);
+  saveState();
+  renderTasks();
+  document.getElementById('task-form').reset();
+});
+
+document.getElementById('condition-submit')?.addEventListener('click', () => {
+  const record = {
+    no: appState.hrConditions.length + 1,
+    fullName: document.getElementById('condition-fullname').value.trim(),
+    lastName: document.getElementById('condition-lastname').value.trim(),
+    init: document.getElementById('condition-init').value.trim(),
+    persal: document.getElementById('condition-persal').value.trim(),
+    idNumber: document.getElementById('condition-id').value.trim(),
+    queryType: document.getElementById('condition-query').value,
+    dateLodged: document.getElementById('condition-lodged').value,
+    status: document.getElementById('condition-status').value,
+    salaryScale: document.getElementById('condition-scale').value.trim(),
+    notch: Number(document.getElementById('condition-notch').value) || 0,
+    leaveBal: Number(document.getElementById('condition-leavebal').value) || 0,
+    serviceYrs: Number(document.getElementById('condition-serviceyrs').value) || 0,
+    department: document.getElementById('condition-department').value,
+    dateResolved: document.getElementById('condition-resolved').value,
+    remarks: document.getElementById('condition-remarks').value.trim()
+  };
+  appState.hrConditions.push(record);
+  saveState();
+  renderHRRegisters();
+  document.getElementById('condition-fullname').value = '';
+  document.getElementById('condition-lastname').value = '';
+  document.getElementById('condition-init').value = '';
+  document.getElementById('condition-persal').value = '';
+  document.getElementById('condition-id').value = '';
+  document.getElementById('condition-lodged').value = '';
+  document.getElementById('condition-scale').value = '';
+  document.getElementById('condition-notch').value = '';
+  document.getElementById('condition-leavebal').value = '';
+  document.getElementById('condition-serviceyrs').value = '';
+  document.getElementById('condition-resolved').value = '';
+  document.getElementById('condition-remarks').value = '';
+});
+
+document.getElementById('pension-submit')?.addEventListener('click', () => {
+  const record = {
+    no: appState.hrPensions.length + 1,
+    fullName: document.getElementById('pension-fullname').value.trim(),
+    lastName: document.getElementById('pension-lastname').value.trim(),
+    init: document.getElementById('pension-init').value.trim(),
+    persal: document.getElementById('pension-persal').value.trim(),
+    idNumber: document.getElementById('pension-id').value.trim(),
+    caseType: document.getElementById('pension-case-type').value,
+    exitDate: document.getElementById('pension-exit-date').value,
+    pensionFund: document.getElementById('pension-fund').value.trim(),
+    memberNo: document.getElementById('pension-member-no').value.trim(),
+    serviceYrs: Number(document.getElementById('pension-serviceyrs').value) || 0,
+    pensionAmount: document.getElementById('pension-amount').value.trim(),
+    status: document.getElementById('pension-status').value,
+    remarks: document.getElementById('pension-remarks').value.trim(),
+    department: 'Human Resources'
+  };
+  appState.hrPensions.push(record);
+  saveState();
+  renderHRRegisters();
+  document.getElementById('pension-fullname').value = '';
+  document.getElementById('pension-lastname').value = '';
+  document.getElementById('pension-init').value = '';
+  document.getElementById('pension-persal').value = '';
+  document.getElementById('pension-id').value = '';
+  document.getElementById('pension-exit-date').value = '';
+  document.getElementById('pension-fund').value = '';
+  document.getElementById('pension-member-no').value = '';
+  document.getElementById('pension-serviceyrs').value = '';
+  document.getElementById('pension-amount').value = '';
+  document.getElementById('pension-remarks').value = '';
+});
+
+dom.supplierForm.querySelector('#supplier-submit').addEventListener('click', async () => {
+  const supplier = {
+    companyName: document.getElementById('supplier-name').value.trim(),
+    regNo: document.getElementById('supplier-reg').value.trim(),
+    directorName: document.getElementById('supplier-director').value.trim(),
+    directorId: document.getElementById('supplier-director-id').value.trim(),
+    email: document.getElementById('supplier-email').value.trim(),
+    phone: document.getElementById('supplier-phone').value.trim(),
+    vatNumber: document.getElementById('supplier-vat').value.trim(),
+    sarsNumber: document.getElementById('supplier-sars').value.trim(),
+    sarsExpiry: document.getElementById('supplier-sars-expiry').value,
+    category: document.getElementById('supplier-category').value.trim(),
+    paymentTerms: document.getElementById('supplier-terms').value.trim(),
+    deliveryTerms: document.getElementById('supplier-delivery').value.trim(),
+    rfqClosingDate: document.getElementById('supplier-closing-date').value,
+    rfqCount: Number(document.getElementById('supplier-rfq-count').value),
+    quoteCount: Number(document.getElementById('supplier-quote-count').value),
+    awardCount: Number(document.getElementById('supplier-award-count').value),
+    awardTypes: document.getElementById('supplier-award-types').value.trim(),
+    attachments: [],
+    rfqs: [],
+    quotations: [],
+    orders: []
+  };
+  supplier.rfqCount = supplier.rfqCount || 0;
+  supplier.quoteCount = supplier.quoteCount || 0;
+  supplier.awardCount = supplier.awardCount || 0;
+  const files = await readAttachments(document.getElementById('supplier-files'));
+  supplier.attachments = files;
+  const rfqFiles = await readAttachments(document.getElementById('supplier-rfq-files'));
+  if (rfqFiles.length) {
+    supplier.rfqs.push({ closingDate: supplier.rfqClosingDate, attachment: true, attachmentIndex: appState.supplierHistory.length, notes: 'RFQ sent with attachments.' });
+    appState.supplierHistory.push({
+      supplierReg: supplier.regNo,
+      type: 'RFQ Sent',
+      date: new Date().toLocaleString(),
+      notes: `RFQ sent with ${rfqFiles.length} attachment(s).`,
+      attachment: true,
+      attachmentIndex: supplier.rfqs[0].attachmentIndex,
+      files: rfqFiles
+    });
+  }
+  appState.suppliers.push(supplier);
+  saveState();
+  renderSuppliers();
+  updateNotifySupplierOptions();
+  document.getElementById('supplier-form').reset();
+});
+
+function initializeApp() {
+  loadState();
+  if (appState.currentUser) {
+    renderMain();
+    dom.loginPanel.classList.add('hidden');
+    dom.mainPanel.classList.remove('hidden');
+  }
+}
+
+document.addEventListener('click', event => {
+  const registerButton = event.target.closest('.hr-register-btn');
+  if (registerButton) {
+    const tabId = registerButton.dataset.hrTab;
+    document.querySelectorAll('.hr-register-btn').forEach(btn => btn.classList.toggle('active', btn === registerButton));
+    document.querySelectorAll('.hr-register-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== tabId));
+    return;
+  }
+
+  const pensionNav = event.target.closest('.pension-nav-btn');
+  if (pensionNav) {
+    const sectionId = pensionNav.dataset.section;
+    document.querySelectorAll('.pension-nav-btn').forEach(btn => btn.classList.toggle('active', btn === pensionNav));
+    document.querySelectorAll('.pension-section').forEach(section => section.classList.toggle('active', section.id === sectionId));
+    return;
+  }
+
+  const switchButton = event.target.closest('.switch-hr-register');
+  if (switchButton) {
+    const tabId = switchButton.dataset.target;
+    document.querySelectorAll('.hr-register-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.hrTab === tabId));
+    document.querySelectorAll('.hr-register-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== tabId));
+  }
+});
+
+document.addEventListener('change', event => {
+  const select = event.target.closest('select[data-condition-status]');
+  if (select) {
+    const index = Number(select.dataset.index);
+    const record = appState.hrConditions[index];
+    if (!record) return;
+
+    const newStatus = select.value;
+    if (record.status === newStatus) return;
+
+    record.statusHistory = record.statusHistory || [];
+    record.statusHistory.push(record.status);
+    record.status = newStatus;
+    saveState();
+    renderHRRegisters();
+    return;
+  }
+
+  const pensionSelect = event.target.closest('select[data-pension-status]');
+  if (!pensionSelect) return;
+
+  const pensionIndex = Number(pensionSelect.dataset.index);
+  const pensionRecord = appState.hrPensions[pensionIndex];
+  if (!pensionRecord) return;
+
+  pensionRecord.status = pensionSelect.value;
+  saveState();
+  renderHRRegisters();
+});
+
+dom.internalAccountSubmit?.addEventListener('click', () => {
+  const name = dom.internalAccountName.value.trim();
+  const username = dom.internalAccountUsername.value.trim();
+  const password = dom.internalAccountPassword.value.trim();
+  const area = dom.internalAccountArea.value;
+  if (!name || !username || !password) {
+    alert('Please enter all staff account details.');
+    return;
+  }
+  if (appState.users.some(u => u.username === username)) {
+    alert('That username already exists. Choose another one.');
+    return;
+  }
+  appState.users.push({ username, password, role: 'Staff', name, area });
+  saveState();
+  renderAccountList();
+  dom.internalAccountForm?.reset();
+});
+
+dom.exportAllData?.addEventListener('click', () => {
+  const content = JSON.stringify(appState, null, 2);
+  const blob = new Blob([content], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'hr-scm-internal-data.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showNotification('Data export ready.');
+});
+
+dom.clearData?.addEventListener('click', () => {
+  if (!confirm('Clear all local data? This cannot be undone.')) return;
+  localStorage.removeItem('hrscm-state');
+  location.reload();
+});
+
+initializeApp();
